@@ -248,292 +248,292 @@
             setTimeout(() => loader.classList.add('loader-hidden'), 500);
         });
 
-        document.addEventListener('DOMContentLoaded', function() {
-
-            document.addEventListener('submit', function(e) {
-
-                const form = e.target;
-
-                // 🔥 hanya jalan kalau ada class ini
-                if (!form.classList.contains('ajax-form')) return;
-
-                e.preventDefault();
-
-                const formData = new FormData(form);
-
-                // auto detect PUT/PATCH/DELETE dari blade
-                const methodInput = form.querySelector('input[name="_method"]');
-                if (methodInput) {
-                    formData.append('_method', methodInput.value);
-                }
-
-                const btn = form.querySelector('button[type="submit"]');
-                const originalText = btn.innerHTML;
-
-                btn.disabled = true;
-                btn.innerHTML = 'Menyimpan...';
-
-                fetch(form.action, {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                            'Accept': 'application/json'
-                        },
-                        body: formData
-                    })
-                    .then(res => {
-                        if (!res.ok) throw res;
-                        return res.json();
-                    })
-                    .then(data => {
-
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Berhasil!',
-                            text: data.message ?? 'Berhasil disimpan',
-                            // timer: 2000,
-                            // showConfirmButton: false
-                        });
-
-                    })
-                    .catch(async err => {
-
-                        let message = 'Terjadi kesalahan';
-
-                        if (err instanceof Response) {
-                            try {
-                                const error = await err.json();
-                                message = Object.values(error.errors ?? {}).flat().join('<br>') ||
-                                    error.message;
-                            } catch {
-                                message = 'Server tidak mengirim JSON';
-                            }
-                        } else {
-                            message = err.message;
-                        }
-
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Error!',
-                            html: message
-                        });
-
-                    })
-                    .finally(() => {
-                        btn.disabled = false;
-                        btn.innerHTML = originalText;
-                    });
-
-            });
-
-            document.addEventListener('submit', function(e) {
-
-                const form = e.target;
-                if (!form.classList.contains('ajax-crud')) return;
-
-                e.preventDefault();
-
-                const type = form.dataset.type;
-                const table = $(form.dataset.table).DataTable();
-
-                let formData = new FormData(form);
-
-                if (form.action.includes('update')) {
-                    formData.append('_method', 'PUT');
-                }
-
-                fetch(form.action, {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                            'Accept': 'application/json'
-                        },
-                        body: formData
-                    })
-                    .then(res => {
-                        if (!res.ok) throw res;
-                        return res.json();
-                    })
-                    .then(data => {
-
-                        const isUpdate = form.action.includes('update');
-                        const id = isUpdate ? form.action.split('/').pop() : data.id;
-
-                        // 🔥 ambil row data dari mapping
-                        const rowData = renderRow(type, form, id);
-
-                        if (!isUpdate) {
-                            table.row.add(rowData).draw(false);
-                        } else {
-                            const row = document.querySelector(`.btn-edit[data-id="${id}"]`)?.closest(
-                                'tr');
-                            if (row) table.row(row).data(rowData).draw(false);
-                        }
-
-                        Swal.fire('Berhasil!', data.message, 'success');
-
-                        form.reset();
-
-                        const modalEl = form.closest('.modal');
-                        const modalInstance = bootstrap.Modal.getInstance(modalEl);
-
-                        if (modalInstance) {
-                            modalInstance.hide();
-                        }
-
-                    })
-                    .catch(handleError);
-
-            });
-
-        });
-
-        function renderRow(type, form, id) {
-
-            const map = {
-
-                category: () => {
-                    const name = form.querySelector('[name="category_name"]').value;
-                    const desc = form.querySelector('[name="category_description"]').value;
-
-                    return [
-                        '',
-                        name,
-                        desc,
-                        actionButtons('category', id, {
-                            category_name: name,
-                            category_description: desc
-                        })
-                    ];
-                },
-
-                feature: () => {
-                    const icon = form.querySelector('[name="icon"]').value;
-                    const title = form.querySelector('[name="title"]').value;
-
-                    return [
-                        '',
-                        `<i class="${icon}"></i>`,
-                        title,
-                        actionButtons('feature', id, {
-                            icon,
-                            title
-                        })
-                    ];
-                }
-
-            };
-
-            return map[type]();
-        }
-
-        function actionButtons(type, id, data = {}) {
-
-            let dataset = Object.entries(data)
-                .map(([key, val]) => `data-${key}="${val}"`)
-                .join(' ');
-
-            return `
-        <button class="btn btn-outline-warning btn-edit"
-            data-type="${type}"
-            data-id="${id}"
-            ${dataset}>
-            <i class="bi bi-pencil"></i>
-        </button>
-
-        <button class="btn btn-outline-danger btn-delete"
-            data-type="${type}"
-            data-id="${id}">
-            <i class="bi bi-trash"></i>
-        </button>
-    `;
-        }
-
-        document.addEventListener('click', function(e) {
-
-            const btn = e.target.closest('.btn-edit');
-            if (!btn) return;
-
-            const type = btn.dataset.type;
-            const form = document.querySelector(`.ajax-crud[data-type="${type}"]`);
-
-            Object.keys(btn.dataset).forEach(key => {
-                const input = form.querySelector(`[name="${key}"]`);
-                if (input) input.value = btn.dataset[key];
-            });
-
-            form.action = `/admin/${type}/update/${btn.dataset.id}`;
-        });
-
-        document.addEventListener('click', function(e) {
-
-            const btn = e.target.closest('.btn-delete');
-            if (!btn) return;
-
-            const type = btn.dataset.type;
-            const id = btn.dataset.id;
-
-            Swal.fire({
-                title: 'Yakin?',
-                icon: 'warning',
-                showCancelButton: true
-            }).then(res => {
-
-                if (!res.isConfirmed) return;
-
-                fetch(`/admin/${type}/destroy/${id}`, {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                            'Accept': 'application/json'
-                        },
-                        body: new URLSearchParams({
-                            _method: 'DELETE'
-                        })
-                    })
-                    .then(res => res.json())
-                    .then(data => {
-
-                        const form = document.querySelector(`.ajax-crud[data-type="${type}"]`);
-                        const table = $(form.dataset.table).DataTable();
-
-                        table.row(btn.closest('tr')).remove().draw();
-
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Berhasil!',
-                            text: data.message
-                        });
-
-                    })
-                    .catch(handleError);
-
-            });
-
-        });
-
-        function handleError(err) {
-
-            let message = 'Terjadi kesalahan';
-
-            if (err instanceof Response) {
-                err.json().then(error => {
-                    message = Object.values(error.errors ?? {}).flat().join('<br>') || error.message;
-
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error!',
-                        html: message
-                    });
-                });
-            } else {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error!',
-                    text: err.message
-                });
-            }
-        }
+
+        // AJAX Handler
+        // document.addEventListener('DOMContentLoaded', function() {
+        //     document.addEventListener('submit', function(e) {
+        //         const form = e.target;
+
+        //         // 🔥 hanya jalan kalau ada class ini
+        //         if (!form.classList.contains('ajax-form')) return;
+
+        //         e.preventDefault();
+
+        //         const formData = new FormData(form);
+
+        //         // auto detect PUT/PATCH/DELETE dari blade
+        //         const methodInput = form.querySelector('input[name="_method"]');
+        //         if (methodInput) {
+        //             formData.append('_method', methodInput.value);
+        //         }
+
+        //         const btn = form.querySelector('button[type="submit"]');
+        //         const originalText = btn.innerHTML;
+
+        //         btn.disabled = true;
+        //         btn.innerHTML = 'Menyimpan...';
+
+        //         fetch(form.action, {
+        //                 method: 'POST',
+        //                 headers: {
+        //                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+        //                     'Accept': 'application/json'
+        //                 },
+        //                 body: formData
+        //             })
+        //             .then(res => {
+        //                 if (!res.ok) throw res;
+        //                 return res.json();
+        //             })
+        //             .then(data => {
+
+        //                 Swal.fire({
+        //                     icon: 'success',
+        //                     title: 'Berhasil!',
+        //                     text: data.message ?? 'Berhasil disimpan',
+        //                     // timer: 2000,
+        //                     // showConfirmButton: false
+        //                 });
+
+        //             })
+        //             .catch(async err => {
+
+        //                 let message = 'Terjadi kesalahan';
+
+        //                 if (err instanceof Response) {
+        //                     try {
+        //                         const error = await err.json();
+        //                         message = Object.values(error.errors ?? {}).flat().join('<br>') ||
+        //                             error.message;
+        //                     } catch {
+        //                         message = 'Server tidak mengirim JSON';
+        //                     }
+        //                 } else {
+        //                     message = err.message;
+        //                 }
+
+        //                 Swal.fire({
+        //                     icon: 'error',
+        //                     title: 'Error!',
+        //                     html: message
+        //                 });
+
+        //             })
+        //             .finally(() => {
+        //                 btn.disabled = false;
+        //                 btn.innerHTML = originalText;
+        //             });
+
+        //     });
+
+        //     document.addEventListener('submit', function(e) {
+
+        //         const form = e.target;
+        //         if (!form.classList.contains('ajax-crud')) return;
+
+        //         e.preventDefault();
+
+        //         const type = form.dataset.type;
+        //         const table = $(form.dataset.table).DataTable();
+
+        //         let formData = new FormData(form);
+
+        //         if (form.action.includes('update')) {
+        //             formData.append('_method', 'PUT');
+        //         }
+
+        //         fetch(form.action, {
+        //                 method: 'POST',
+        //                 headers: {
+        //                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+        //                     'Accept': 'application/json'
+        //                 },
+        //                 body: formData
+        //             })
+        //             .then(res => {
+        //                 if (!res.ok) throw res;
+        //                 return res.json();
+        //             })
+        //             .then(data => {
+
+        //                 const isUpdate = form.action.includes('update');
+        //                 const id = isUpdate ? form.action.split('/').pop() : data.id;
+
+        //                 // 🔥 ambil row data dari mapping
+        //                 const rowData = renderRow(type, form, id);
+
+        //                 if (!isUpdate) {
+        //                     table.row.add(rowData).draw(false);
+        //                 } else {
+        //                     const row = document.querySelector(`.btn-edit[data-id="${id}"]`)?.closest(
+        //                         'tr');
+        //                     if (row) table.row(row).data(rowData).draw(false);
+        //                 }
+
+        //                 Swal.fire('Berhasil!', data.message, 'success');
+
+        //                 form.reset();
+
+        //                 const modalEl = form.closest('.modal');
+        //                 const modalInstance = bootstrap.Modal.getInstance(modalEl);
+
+        //                 if (modalInstance) {
+        //                     modalInstance.hide();
+        //                 }
+
+        //             })
+        //             .catch(handleError);
+
+        //     });
+
+        // });
+
+        // function renderRow(type, form, id) {
+
+        //     const map = {
+
+        //         category: () => {
+        //             const name = form.querySelector('[name="category_name"]').value;
+        //             const desc = form.querySelector('[name="category_description"]').value;
+
+        //             return [
+        //                 '',
+        //                 name,
+        //                 desc,
+        //                 actionButtons('category', id, {
+        //                     category_name: name,
+        //                     category_description: desc
+        //                 })
+        //             ];
+        //         },
+
+        //         feature: () => {
+        //             const icon = form.querySelector('[name="icon"]').value;
+        //             const title = form.querySelector('[name="title"]').value;
+
+        //             return [
+        //                 '',
+        //                 `<i class="${icon}"></i>`,
+        //                 title,
+        //                 actionButtons('feature', id, {
+        //                     icon,
+        //                     title
+        //                 })
+        //             ];
+        //         }
+
+        //     };
+
+        //     return map[type]();
+        // }
+
+        // function actionButtons(type, id, data = {}) {
+
+        //     let dataset = Object.entries(data)
+        //         .map(([key, val]) => `data-${key}="${val}"`)
+        //         .join(' ');
+
+        //     return `
+        //         <button class="btn btn-outline-warning btn-edit"
+        //             data-type="${type}"
+        //             data-id="${id}"
+        //             ${dataset}>
+        //             <i class="bi bi-pencil"></i>
+        //         </button>
+
+        //         <button class="btn btn-outline-danger btn-delete"
+        //             data-type="${type}"
+        //             data-id="${id}">
+        //             <i class="bi bi-trash"></i>
+        //         </button>
+        //     `;
+        // }
+
+        // document.addEventListener('click', function(e) {
+
+        //     const btn = e.target.closest('.btn-edit');
+        //     if (!btn) return;
+
+        //     const type = btn.dataset.type;
+        //     const form = document.querySelector(`.ajax-crud[data-type="${type}"]`);
+
+        //     Object.keys(btn.dataset).forEach(key => {
+        //         const input = form.querySelector(`[name="${key}"]`);
+        //         if (input) input.value = btn.dataset[key];
+        //     });
+
+        //     form.action = `/admin/${type}/update/${btn.dataset.id}`;
+        // });
+
+        // document.addEventListener('click', function(e) {
+
+        //     const btn = e.target.closest('.btn-delete');
+        //     if (!btn) return;
+
+        //     const type = btn.dataset.type;
+        //     const id = btn.dataset.id;
+
+        //     Swal.fire({
+        //         title: 'Yakin?',
+        //         icon: 'warning',
+        //         showCancelButton: true
+        //     }).then(res => {
+
+        //         if (!res.isConfirmed) return;
+
+        //         fetch(`/admin/${type}/destroy/${id}`, {
+        //                 method: 'POST',
+        //                 headers: {
+        //                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+        //                     'Accept': 'application/json'
+        //                 },
+        //                 body: new URLSearchParams({
+        //                     _method: 'DELETE'
+        //                 })
+        //             })
+        //             .then(res => res.json())
+        //             .then(data => {
+
+        //                 const form = document.querySelector(`.ajax-crud[data-type="${type}"]`);
+        //                 const table = $(form.dataset.table).DataTable();
+
+        //                 table.row(btn.closest('tr')).remove().draw();
+
+        //                 Swal.fire({
+        //                     icon: 'success',
+        //                     title: 'Berhasil!',
+        //                     text: data.message
+        //                 });
+
+        //             })
+        //             .catch(handleError);
+
+        //     });
+
+        // });
+
+        // function handleError(err) {
+
+        //     let message = 'Terjadi kesalahan';
+
+        //     if (err instanceof Response) {
+        //         err.json().then(error => {
+        //             message = Object.values(error.errors ?? {}).flat().join('<br>') || error.message;
+
+        //             Swal.fire({
+        //                 icon: 'error',
+        //                 title: 'Error!',
+        //                 html: message
+        //             });
+        //         });
+        //     } else {
+        //         Swal.fire({
+        //             icon: 'error',
+        //             title: 'Error!',
+        //             text: err.message
+        //         });
+        //     }
+        // }
     </script>
 </body>
 

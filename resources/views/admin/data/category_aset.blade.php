@@ -14,8 +14,8 @@
         <div class="modal fade" id="categoryModal" tabindex="-1">
             <div class="modal-dialog modal-lg">
                 <div class="modal-content rounded-4">
-                    <form id="categoryForm" class="ajax-crud" data-type="category" data-table="#categoryTable">
-                        {{-- <input type="hidden" name="_method" id="formMethod"> --}}
+                    <form id="categoryForm" method="POST" enctype="multipart/form-data">
+                        <input type="hidden" name="_method" id="formMethod">
                         <div class="modal-header">
                             <h5 class="modal-title fw-bold" id="categoryModalTitle">Tambah Kategori</h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -66,17 +66,19 @@
                                 <td>{{ $category->category_name }}</td>
                                 <td>{{ $category->category_description }}</td>
                                 <td class="text-center d-flex gap-1">
-                                    <button type="button" class="btn btn-outline-warning btn-edit-category btn-edit" data-type="category"
-                                        data-bs-toggle="modal" data-bs-target="#categoryModal" data-id="{{ $category->id }}"
-                                        data-category_name="{{ $category->category_name }}"
+                                    <button type="button" class="btn btn-outline-warning btn-edit-category btn-edit"
+                                         data-bs-toggle="modal" data-bs-target="#categoryModal"
+                                        data-id="{{ $category->id }}" data-category_name="{{ $category->category_name }}"
                                         data-category_description="{{ $category->category_description }}">
                                         <i class="bi bi-pencil"></i>
                                     </button>
 
-                                    <button class="btn btn-outline-danger btn-delete-category btn-delete" data-type="category"
-                                        data-id="{{ $category->id }}">
-                                        <i class="bi bi-trash"></i>
-                                    </button>
+                                    <form action="{{ route('admin.category.destroy', $category->id) }}" method="POST"
+                                        onsubmit="return confirm('Yakin hapus Kategori ini?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="btn btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
                                 </td>
                             </tr>
                         @endforeach
@@ -89,9 +91,13 @@
         document.addEventListener('DOMContentLoaded', function() {
 
             const form = document.getElementById('categoryForm');
+            const methodInput = document.getElementById('formMethod');
 
-            /* ================= TAMBAH ================= */
+            /* TAMBAH */
             document.querySelector('.btn-add-category').addEventListener('click', () => {
+                methodInput.removeAttribute('name');
+                methodInput.value = '';
+
                 form.reset();
 
                 form.action = "{{ route('admin.category.store') }}";
@@ -100,21 +106,25 @@
                 document.getElementById('submitBtn').innerText = 'Simpan';
             });
 
-            /* ================= EDIT ================= */
+            /* EDIT */
             document.addEventListener('click', function(e) {
                 const btn = e.target.closest('.btn-edit-category');
                 if (!btn) return;
+
+                const methodInput = document.getElementById('formMethod');
 
                 document.getElementById('category_name').value = btn.dataset.category_name;
                 document.getElementById('category_description').value = btn.dataset.category_description;
 
                 form.action = `/admin/category/update/${btn.dataset.id}`;
+                methodInput.setAttribute('name', '_method');
+                methodInput.value = 'PUT';
 
                 document.getElementById('categoryModalTitle').innerText = 'Edit Kategori';
                 document.getElementById('submitBtn').innerText = 'Update';
             });
 
-            // /* ================= SUBMIT AJAX ================= */
+            // /* SUBMIT AJAX */
             // form.addEventListener('submit', function(e) {
             //     e.preventDefault();
 
@@ -147,7 +157,7 @@
 
             //             const table = $('#categoryTable').DataTable();
 
-            //             // ================= TAMBAH =================
+            //             // TAMBAH
             //             if (!form.action.includes('update')) {
 
             //                 table.row.add([
@@ -169,7 +179,7 @@
             //                 ]).draw(false);
 
             //             }
-            //             // ================= EDIT =================
+            //             // EDIT
             //             else {
 
             //                 const id = form.action.split('/').pop();
@@ -234,7 +244,7 @@
             //         });
             // });
 
-            /* ================= DATATABLE ================= */
+            /* DATATABLE */
             let table = $('#categoryTable').DataTable({
                 pageLength: 10,
                 ordering: true,
@@ -276,7 +286,7 @@
 
 
 
-            // /* ================= DELETE ================= */
+            // /* DELETE */
             // document.addEventListener('click', function(e) {
             //     const btn = e.target.closest('.btn-delete-category');
             //     if (!btn) return;

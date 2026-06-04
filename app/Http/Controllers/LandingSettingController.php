@@ -175,9 +175,9 @@ class LandingSettingController extends Controller
 
         $aboutLanding->fill($validated)->save();
 
-        return response()->json([
-            'message' => 'Tentang Perusahaan berhasil diperbarui'
-        ]);
+        return redirect()
+            ->route('admin.setting.setting_page', ['tab' => 'about'])
+            ->with('success', 'Konten About berhasil diperbarui');
     }
 
     public function updateBannerContent(Request $request)
@@ -196,18 +196,14 @@ class LandingSettingController extends Controller
 
         $bannerContent->fill($validated)->save();
 
-        return response()->json([
-            'message' => 'Banner Content berhasil diperbarui'
-        ]);
-
         // if ($request->expectsJson()) {
         //     return response()->json([
         //         'message' => 'Banner Content berhasil diperbarui'
         //     ]);
         // }
 
-        // return redirect()
-        //     ->route('admin.setting.setting_page', ['tab' => 'banner'])
-        //     ->with('success', 'Banner Content berhasil diperbarui');
+        return redirect()
+            ->route('admin.setting.setting_page', ['tab' => 'banner'])
+            ->with('success', 'Banner Content berhasil diperbarui');
     }
 }

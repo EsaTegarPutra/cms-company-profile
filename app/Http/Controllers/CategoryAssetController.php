@@ -33,9 +33,7 @@ class CategoryAssetController extends Controller
 
         CategoryAsset::create($validated);
 
-        return response()->json([
-            'message' => 'Kategori berhasil ditambahkan'
-        ]);
+        return redirect()->back()->with('success', 'Kategori berhasil ditambahkan');
     }
 
     public function updateCategory(Request $request, $id)
@@ -57,9 +55,7 @@ class CategoryAssetController extends Controller
 
         $category->update($validated);
 
-        return response()->json([
-            'message' => 'Kategori berhasil diupdate'
-        ]);
+        return redirect()->back()->with('success', 'Kategori berhasil diupdate');
     }
 
     public function destroyCategory($id)
@@ -68,8 +64,6 @@ class CategoryAssetController extends Controller
 
         $category->delete();
 
-        return response()->json([
-            'message' => 'Kategori berhasil dihapus'
-        ]);
+        return redirect()->back()->with('success', 'Kategori berhasil dihapus');
     }
 }

@@ -234,7 +234,7 @@
                                     <div class="">{{ $aset->category->category_name }}</div>
                                 </td>
                                 <td>Rp {{ number_format($aset->price, 0, ',', '.') }}</td>
-                                <td><small>{{ $aset->location ?? '-' }}</small></td>
+                                <td>{{ $aset->location ?? '-' }}</td>
 
                                 <td class="text-center">
                                     <div class="d-flex gap-1 justify-content-center">
